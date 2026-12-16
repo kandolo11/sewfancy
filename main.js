@@ -85,7 +85,7 @@
     var b = document.createElement("button");
     b.type = "button"; b.className = "tile reveal";
     b.setAttribute("aria-label", "Open photo: " + p[2]);
-    b.innerHTML = '<img src="assets/images/' + p[0] + '.webp" width="' + p[3] + '" height="' + p[4] + '" loading="lazy" alt="">' +
+    b.innerHTML = '<img src="' + p[0] + '.webp" width="' + p[3] + '" height="' + p[4] + '" loading="lazy" alt="">' +
       '<span class="cap"><small>' + CATS[p[1][0]] + '</small><span class="signature">made by fwebene</span></span>';
     b.addEventListener("click", function () { openLb(visible().indexOf(i)); });
     grid.appendChild(b);
@@ -139,7 +139,7 @@
     pos = (i + list.length) % list.length;
     var p = PHOTOS[list[pos]];
     function apply() {
-      lbImg.src = "assets/images/" + p[0] + ".webp"; lbImg.alt = p[2];
+      lbImg.src = "" + p[0] + ".webp"; lbImg.alt = p[2];
       lbCount.textContent = (pos + 1) + " of " + list.length;
       lbImg.classList.remove("swap");
     }
@@ -184,7 +184,7 @@
       var fig = document.createElement("figure");
       if (copy) fig.setAttribute("aria-hidden", "true");
       var p = PHOTOS.filter(function (x) { return x[0] === n; })[0];
-      fig.innerHTML = '<img src="assets/images/' + n + '.webp" width="' + p[3] + '" height="' + p[4] + '" alt="' + (copy ? "" : p[2]) + '">';
+      fig.innerHTML = '<img src="' + n + '.webp" width="' + p[3] + '" height="' + p[4] + '" alt="' + (copy ? "" : p[2]) + '">';
       strip.appendChild(fig);
     });
   });
