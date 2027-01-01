@@ -398,10 +398,9 @@ section[id] { scroll-margin-top: calc(var(--header-h) - 4px); }
 .lb-stage img.swap { opacity: 0; transform: scale(.98); }
 .lb-btn { position: absolute; width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(228, 205, 181, .6); background: rgba(35, 16, 20, .7); color: #fff; font-size: 1.6rem; cursor: pointer; display: grid; place-items: center; line-height: 1; transition: background .25s; }
 .lb-btn:hover { background: var(--burgundy); }
-.lb-close { top: 0; right: 0; } .lb-prev { left: 0; top: 50%; transform: translateY(-50%); } .lb-next { right: 0; top: 50%; transform: translateY(-50%); }
+.lb-close { top: 0; right: 0; }
 .lb-info { text-align: center; color: #ecdbe2; padding-top: .8rem; font-size: .95rem; }
 .lb-info .signature { font-size: 2.2rem; color: var(--gold-light); display: block; }
-.lb-count { font-family: var(--font-head); letter-spacing: .2em; font-size: .72rem; text-transform: uppercase; color: var(--gold-light); }
 body.lb-open { overflow: hidden; }
 
 /* 18. Motion ------------------------------------------------------------ */
@@ -558,3 +557,18 @@ body.lb-open { overflow: hidden; }
 @media (min-width: 901px) { .tile.wide img { aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 80%; } }
 /* keep heads in view on the two Chilanga Mulilo feature photos */
 @media (min-width: 901px) { .tile.wide img[src*="gl10"], .tile.wide img[src*="gl14"] { object-position: 50% 30%; } }
+
+/* 25. Opening photo slideshow */
+.slides { position: relative; }
+.slides img + img { position: absolute; inset: 0; height: 100%; }
+.hero-photo .slides img { opacity: 0; transition: opacity 1.4s ease-in-out; }
+.hero-photo .slides img.on { opacity: 1; }
+.hero-photo .slides img:not(.on) { box-shadow: none; }
+.hero-photo figcaption { z-index: 2; }
+.hero-photo .slide-toggle { position: absolute; z-index: 2; right: 10px; bottom: 56px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(251, 247, 244, .92); color: var(--burgundy); font-size: .8rem; cursor: pointer; }
+.hero-photo .slide-toggle:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+/* keep the caption centred under the photo on phones (the entrance animation overrides transform) */
+@media (max-width: 600px) { .hero-photo figcaption { translate: -50% 0; transform: none; } }
+/* tap the opening photo to see it in full */
+.hero-photo .slide-view { position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0; border: 0; background: transparent; border-radius: 230px 230px 22px 22px; cursor: zoom-in; }
+.hero-photo .slide-view:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 4px; }

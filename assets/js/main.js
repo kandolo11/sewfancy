@@ -96,12 +96,11 @@
     b.setAttribute("aria-label", "Open photo: " + p[2]);
     b.innerHTML = '<img src="assets/images/' + p[0] + '.webp" width="' + p[3] + '" height="' + p[4] + '" loading="lazy" alt="">' +
       '<span class="cap"><small>' + CATS[p[1][0]] + '</small><span class="signature">made by fwebene</span></span>';
-    b.addEventListener("click", function () { openLb(visible().indexOf(i)); });
+    b.addEventListener("click", function () { openLb(i); });
     grid.appendChild(b);
     return b;
   });
   var current = "all", PAGE = 39, limit = PAGE;
-  function visible() { var out = []; tiles.forEach(function (t, i) { if (!t.hidden) out.push(i); }); return out; }
 
   var chips = [["all", "All designs"]].concat(Object.keys(CATS).filter(function (k) { return PHOTOS.some(function (p) { return p[1].indexOf(k) > -1; }); }).map(function (k) { return [k, CATS[k]]; }));
   chips.forEach(function (c) {
@@ -142,48 +141,27 @@
   setFilter("all");
   $$(".card[data-filter]").forEach(function (c) { c.addEventListener("click", function () { setFilter(c.dataset.filter); }); });
 
-  var lb = $("#lb"), lbImg = $("#lb-img"), lbCount = $("#lb-count");
-  var list = [], pos = 0, lastFocus = null, tx = null;
-  function showLb(i, animate) {
-    pos = (i + list.length) % list.length;
-    var p = PHOTOS[list[pos]];
-    function apply() {
-      lbImg.src = "assets/images/" + p[0] + ".webp"; lbImg.alt = p[2];
-      lbCount.textContent = (pos + 1) + " of " + list.length;
-      lbImg.classList.remove("swap");
-    }
-    if (animate) { lbImg.classList.add("swap"); setTimeout(apply, 180); } else apply();
-  }
-  function openLb(i) {
-    list = visible(); lastFocus = document.activeElement;
-    showLb(i, false);
+  // Full photo viewer: shows the one photo that was tapped, with no moving to the next.
+  var lb = $("#lb"), lbImg = $("#lb-img"), lastFocus = null;
+  function viewPhoto(name, alt) {
+    lastFocus = document.activeElement;
+    lbImg.src = "assets/images/" + name + ".webp"; lbImg.alt = alt;
     lb.classList.add("open"); lb.setAttribute("aria-hidden", "false"); document.body.classList.add("lb-open");
     $(".lb-close", lb).focus();
   }
+  function openLb(i) { viewPhoto(PHOTOS[i][0], PHOTOS[i][2]); }
   function closeLb() {
     lb.classList.remove("open"); lb.setAttribute("aria-hidden", "true"); document.body.classList.remove("lb-open");
-    if (lastFocus) lastFocus.focus();
+    if (lastFocus) lastFocus.focus({ preventScroll: true });
   }
   $(".lb-close", lb).addEventListener("click", closeLb);
-  $(".lb-prev", lb).addEventListener("click", function () { showLb(pos - 1, true); });
-  $(".lb-next", lb).addEventListener("click", function () { showLb(pos + 1, true); });
   lb.addEventListener("click", function (e) { if (e.target === lb || e.target.classList.contains("lb-stage")) closeLb(); });
   document.addEventListener("keydown", function (e) {
     if (!lb.classList.contains("open")) return;
     if (e.key === "Escape") closeLb();
-    else if (e.key === "ArrowLeft") showLb(pos - 1, true);
-    else if (e.key === "ArrowRight") showLb(pos + 1, true);
-    else if (e.key === "Tab") {  // keep focus inside the viewer
-      var f = $$(".lb-btn", lb), first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    }
+    else if (e.key === "Tab") { e.preventDefault(); $(".lb-close", lb).focus(); }  // keep focus inside the viewer
   });
-  lb.addEventListener("touchstart", function (e) { tx = e.changedTouches[0].clientX; }, { passive: true });
-  lb.addEventListener("touchend", function (e) {
-    if (tx === null) return; var dx = e.changedTouches[0].clientX - tx; tx = null;
-    if (Math.abs(dx) > 50) showLb(pos + (dx < 0 ? 1 : -1), true);
-  }, { passive: true });
+  window.SewFancy = { photos: PHOTOS, categories: CATS, view: viewPhoto };
 
   /* 6. Showcase strip --------------------------------------------------- */
   var strip = $("#strip");
@@ -228,4 +206,57 @@
     navLinks.forEach(function (a) { var on = a.getAttribute("href") === "#" + target; a.classList.toggle("active", on); if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
   }
   window.addEventListener("scroll", spy, { passive: true }); spy();
+})();
+
+/* Opening photo slideshow: the opening photo, then every upright photo in the gallery,
+   each fading into the next. Landscape photos are left out because they do not fit the frame.
+   Photos added to the PHOTOS list join the slideshow by themselves. Tap a photo to see it in full. */
+(function () {
+  "use strict";
+  var SECONDS = 5;
+  var box = document.getElementById("hero-slides"), site = window.SewFancy;
+  if (!box || !site) return;
+  var figure = box.parentNode, label = figure.querySelector("figcaption small");
+  var first = box.querySelector("img");
+  var slides = [first], names = ["hero"], captions = [label.textContent];
+  site.photos.filter(function (p) { return p[3] <= p[4]; }).forEach(function (p) {
+    var img = document.createElement("img");
+    img.alt = p[2]; img.setAttribute("aria-hidden", "true"); img.decoding = "async";
+    img.style.objectPosition = "50% 20%"; img.dataset.src = "assets/images/" + p[0] + ".webp";
+    box.appendChild(img); slides.push(img); names.push(p[0]); captions.push(site.categories[p[1][0]]);
+  });
+  first.classList.add("on");
+
+  var at = 0, timer = null;
+  var playing = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var view = document.createElement("button");
+  view.type = "button"; view.className = "slide-view";
+  view.setAttribute("aria-label", "View this photo in full");
+  view.addEventListener("click", function () { site.view(names[at], slides[at].alt); });
+  box.appendChild(view);
+  var button = document.createElement("button");
+  button.type = "button"; button.className = "slide-toggle";
+  figure.appendChild(button);
+
+  function fetchSlide(i) { var s = slides[i]; if (s.dataset.src) { s.src = s.dataset.src; delete s.dataset.src; } }
+  function next() {
+    if (document.body.classList.contains("lb-open")) return; // hold still while a photo is being viewed
+    var i = (at + 1) % slides.length;
+    fetchSlide(i);
+    if (!slides[i].complete || !slides[i].naturalWidth) return; // wait until it has arrived
+    slides[at].classList.remove("on"); slides[at].setAttribute("aria-hidden", "true");
+    slides[i].classList.add("on"); slides[i].removeAttribute("aria-hidden");
+    label.textContent = captions[i];
+    at = i;
+    fetchSlide((i + 1) % slides.length);
+  }
+  function run() {
+    clearInterval(timer); timer = null;
+    if (playing && !document.hidden) { fetchSlide((at + 1) % slides.length); timer = setInterval(next, SECONDS * 1000); }
+    button.innerHTML = playing ? '<span aria-hidden="true">&#10074;&#10074;</span>' : '<span aria-hidden="true">&#9654;</span>';
+    button.setAttribute("aria-label", playing ? "Pause slideshow" : "Play slideshow");
+  }
+  button.addEventListener("click", function () { playing = !playing; run(); });
+  document.addEventListener("visibilitychange", run);
+  run();
 })();

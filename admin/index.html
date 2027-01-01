@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Visitor statistics | SewFancy admin</title>
+<link rel="icon" type="image/svg+xml" href="/assets/images/logo/icon.svg">
+<style>
+  :root { --wine: #7B1E3A; --ink: #231014; --ivory: #FBF7F4; --blush: #F6EAF0; --gold: #B9875F; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: var(--ivory); }
+  header { background: var(--wine); color: #fff; padding: 1.2rem 1rem; }
+  header h1 { margin: 0; font-size: 1.6rem; font-weight: 500; }
+  header p { margin: .2rem 0 0; opacity: .9; }
+  main { max-width: 960px; margin: 0 auto; padding: 1rem; }
+  section { background: #fff; border: 1px solid #e6d6dd; border-radius: 10px; padding: 1rem 1.2rem; margin: 1rem 0; }
+  h2 { color: var(--wine); font-size: 1.3rem; margin: .2rem 0 .8rem; }
+  label { display: block; font-weight: 600; margin: .6rem 0 .2rem; }
+  input[type=password], input[type=text], select { width: 100%; max-width: 32rem; font: inherit; padding: .6rem .7rem; border: 2px solid #9c7a86; border-radius: 6px; background: #fff; }
+  .check { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
+  .check input { width: 1.3rem; height: 1.3rem; }
+  button { font: inherit; font-weight: 600; min-height: 48px; padding: .6rem 1.3rem; margin: .8rem .5rem 0 0; border: 0; border-radius: 6px; background: var(--wine); color: #fff; cursor: pointer; }
+  button.ghost { background: #fff; color: var(--wine); border: 2px solid var(--wine); }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .8rem; list-style: none; padding: 0; margin: 0; }
+  .cards li { background: var(--blush); border-radius: 8px; padding: .9rem 1rem; }
+  .cards .num { display: block; font-size: 2rem; font-weight: 700; color: var(--wine); line-height: 1.2; }
+  table { width: 100%; border-collapse: collapse; }
+  caption { text-align: left; font-weight: 600; padding-bottom: .4rem; }
+  th, td { text-align: left; padding: .5rem .4rem; border-bottom: 1px solid #eee2e7; vertical-align: top; }
+  th[scope=col] { border-bottom: 2px solid var(--wine); }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .status { font-weight: 600; }
+  .error { color: #9b0d1f; }
+  .hint { color: #5b4a50; font-size: .95rem; }
+  a { color: var(--wine); }
+  .chart { display: grid; grid-template-columns: auto 1fr; column-gap: .6rem; margin: 1.6rem 0 1.2rem; font-size: .85rem; color: #5b4a50; }
+  .y { position: relative; height: 220px; min-width: 2rem; }
+  .y span { position: absolute; right: 0; transform: translateY(50%); line-height: 1; }
+  .plot { position: relative; height: 220px; display: flex; align-items: flex-end; border-bottom: 1px solid #9c7a86; }
+  .plot i { position: absolute; left: 0; right: 0; border-top: 1px solid #eee2e7; }
+  .col { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; }
+  .col b { display: block; width: 100%; max-width: 24px; background: var(--wine); border-radius: 4px 4px 0 0; }
+  .col:hover { background: var(--blush); }
+  .x { grid-column: 2; display: flex; justify-content: space-between; margin-top: .3rem; }
+  @media (forced-colors: active) { .col b { background: CanvasText; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SewFancy visitor statistics</h1>
+  <p>Private page. Visits and button clicks on sewfancy.art.</p>
+</header>
+
+<main>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <section id="setup" aria-labelledby="setup-h">
+    <h2 id="setup-h">Sign in to the statistics</h2>
+    <p class="hint">Paste the GoatCounter API key here. It is kept only in this browser, never on the website.</p>
+    <form id="key-form">
+      <label for="key">GoatCounter API key</label>
+      <input id="key" type="password" autocomplete="off" spellcheck="false" required>
+      <label class="check"><input id="remember" type="checkbox" checked> Remember the key on this device</label>
+      <button type="submit">Show statistics</button>
+    </form>
+  </section>
+
+  <section id="controls" aria-labelledby="controls-h" hidden>
+    <h2 id="controls-h">Period</h2>
+    <label for="period">Show statistics for</label>
+    <select id="period">
+      <option value="1">Today</option>
+      <option value="7" selected>Last 7 days</option>
+      <option value="30">Last 30 days</option>
+      <option value="90">Last 90 days</option>
+      <option value="365">Last 12 months</option>
+    </select>
+    <div>
+      <button id="refresh" type="button">Refresh</button>
+      <button id="forget" type="button" class="ghost">Forget the key on this device</button>
+    </div>
+    <label class="check"><input id="skip-me" type="checkbox"> Do not count my own visits from this browser</label>
+  </section>
+
+  <div id="results" hidden>
+    <section aria-labelledby="sum-h">
+      <h2 id="sum-h">Summary</h2>
+      <ul class="cards" id="summary"></ul>
+    </section>
+
+    <section aria-labelledby="clicks-h">
+      <h2 id="clicks-h">Button clicks</h2>
+      <p class="hint">How many times visitors tapped each kind of link, for example to open WhatsApp.</p>
+      <div id="clicks"></div>
+    </section>
+
+    <section aria-labelledby="daily-h">
+      <h2 id="daily-h">Visits over time</h2>
+      <div id="daily"></div>
+    </section>
+
+    <section aria-labelledby="pages-h">
+      <h2 id="pages-h">Pages visited</h2>
+      <div id="pages"></div>
+    </section>
+
+    <section aria-labelledby="refs-h">
+      <h2 id="refs-h">Where visitors came from</h2>
+      <p class="hint">"Direct" means they typed the address, scanned a QR code or used a link from an app that hides its name, such as WhatsApp.</p>
+      <div id="refs"></div>
+    </section>
+
+    <section aria-labelledby="loc-h">
+      <h2 id="loc-h">Countries</h2>
+      <div id="locations"></div>
+    </section>
+
+    <section aria-labelledby="sys-h">
+      <h2 id="sys-h">Devices and browsers</h2>
+      <div id="systems"></div>
+      <div id="browsers"></div>
+    </section>
+
+    <p><a id="full" href="#" target="_blank" rel="noopener">Open the full GoatCounter dashboard</a> (opens in a new tab).</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  /* The site's GoatCounter code. If you change it, also change it in
+     /_redirects and in the GoatCounter script line of each page. */
+  var SITE_CODE = "sewfancy";
+  var API = "/admin/api/";          // proxied to https://SITE_CODE.goatcounter.com/api/v0/ by /_redirects
+  var KEY_NAME = "sf-goatcounter-key";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var status = $("status");
+  var key = "";
+  try { key = localStorage.getItem(KEY_NAME) || ""; } catch (e) {}
+  $("full").href = "https://" + SITE_CODE + ".goatcounter.com/";
+
+  try { $("skip-me").checked = localStorage.getItem("skipgc") === "t"; } catch (e) {}
+  $("skip-me").addEventListener("change", function () {
+    try {
+      if (this.checked) localStorage.setItem("skipgc", "t"); else localStorage.removeItem("skipgc");
+      say(this.checked ? "Your own visits from this browser will no longer be counted." : "Your own visits from this browser will be counted again.");
+    } catch (e) { say("This browser would not save that setting.", true); }
+  });
+
+  function say(msg, isError) { status.textContent = msg; status.className = "status" + (isError ? " error" : ""); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function fmt(n) { return Number(n || 0).toLocaleString("en-GB"); }
+  function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+
+  function range() {
+    var days = parseInt($("period").value, 10);
+    var end = new Date(); var start = new Date();
+    start.setDate(start.getDate() - (days - 1));
+    // Full days: from the start of the first day to the end of today (a bare date would stop at midnight and leave today out).
+    return { start: ymd(start) + "T00:00:00Z", end: ymd(end) + "T23:59:59Z", days: days, label: $("period").selectedOptions[0].textContent.toLowerCase() };
+  }
+
+  function get(path, params) {
+    var q = Object.keys(params || {}).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
+    return fetch(API + path + (q ? "?" + q : ""), {
+      headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" }
+    }).then(function (r) {
+      if (r.status === 401 || r.status === 403) throw new Error("auth");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+
+  function table(caption, cols, rows, empty) {
+    if (!rows.length) return "<p>" + esc(empty || "Nothing recorded in this period.") + "</p>";
+    var h = '<table><caption>' + esc(caption) + '</caption><thead><tr>';
+    cols.forEach(function (c, i) { h += '<th scope="col"' + (i ? ' class="n"' : "") + ">" + esc(c) + "</th>"; });
+    h += "</tr></thead><tbody>";
+    rows.forEach(function (r) {
+      h += '<tr><th scope="row">' + esc(r[0]) + "</th>";
+      for (var i = 1; i < r.length; i++) h += '<td class="n">' + esc(r[i]) + "</td>";
+      h += "</tr>";
+    });
+    return h + "</tbody></table>";
+  }
+
+  function pct(n, total) { return total ? Math.round(n * 100 / total) + "%" : "0%"; }
+
+  function statRows(data) {
+    var list = (data && data.stats) || [];
+    var total = list.reduce(function (s, x) { return s + (x.count || 0); }, 0);
+    return list.map(function (x) { return [x.name || "Unknown", fmt(x.count), pct(x.count, total)]; });
+  }
+
+  var CLICK_NAMES = {
+    "click-whatsapp": "WhatsApp", "click-phone": "Phone call", "click-instagram": "Instagram",
+    "click-facebook": "Facebook", "click-tiktok": "TikTok", "click-form": "Measurement form", "click-map": "Google Maps"
+  };
+  var PAGE_NAMES = { "/": "Home page", "/privacy.html": "Privacy policy", "/terms.html": "Terms" };
+
+  function load() {
+    var r = range();
+    say("Loading statistics for " + r.label + "…");
+    var p = { start: r.start, end: r.end };
+    var out = {};
+    // One after another, to stay within GoatCounter's limit of 4 requests a second.
+    get("stats/hits", { start: r.start, end: r.end, limit: 100, daily: true })
+      .then(function (d) { out.hits = d; return get("stats/total", p); })
+      .then(function (d) { out.total = d; return get("stats/toprefs", { start: r.start, end: r.end, limit: 20 }); })
+      .then(function (d) { out.refs = d; return get("stats/locations", { start: r.start, end: r.end, limit: 20 }); })
+      .then(function (d) { out.locations = d; return get("stats/systems", { start: r.start, end: r.end, limit: 10 }); })
+      .then(function (d) { out.systems = d; return get("stats/browsers", { start: r.start, end: r.end, limit: 10 }); })
+      .then(function (d) { out.browsers = d; show(out, r); })
+      .catch(function (err) {
+        if (err.message === "auth") {
+          say("The API key was not accepted. Check it and paste it again.", true);
+          forget(true);
+        } else {
+          say("The statistics could not be loaded (" + err.message + "). Check the internet connection and press Refresh.", true);
+        }
+      });
+  }
+
+  function show(out, r) {
+    var hits = (out.hits && out.hits.hits) || [];
+    var pages = hits.filter(function (h) { return !h.event; });
+    var clicks = hits.filter(function (h) { return h.event; });
+    var visits = pages.reduce(function (s, h) { return s + (h.count || 0); }, 0);
+    var clickTotal = clicks.reduce(function (s, h) { return s + (h.count || 0); }, 0);
+    var wa = clicks.filter(function (h) { return h.path === "click-whatsapp"; }).reduce(function (s, h) { return s + h.count; }, 0);
+
+    $("summary").innerHTML =
+      "<li><span class='num'>" + fmt(visits) + "</span> visits</li>" +
+      "<li><span class='num'>" + fmt(clickTotal) + "</span> button clicks</li>" +
+      "<li><span class='num'>" + fmt(wa) + "</span> WhatsApp clicks</li>" +
+      "<li><span class='num'>" + pct(wa, visits) + "</span> of visits led to WhatsApp</li>";
+
+    $("clicks").innerHTML = table("Button clicks, " + r.label, ["Link", "Clicks"],
+      clicks.sort(function (a, b) { return b.count - a.count; })
+            .map(function (h) { return [CLICK_NAMES[h.path] || h.title || h.path, fmt(h.count)]; }),
+      "No button clicks recorded in this period.");
+
+    // Page visits per day, from the pages (clicks left out), limited to the chosen period.
+    var perDay = {};
+    pages.forEach(function (h) { (h.stats || []).forEach(function (s) { perDay[s.day] = (perDay[s.day] || 0) + (s.daily || 0); }); });
+    drawTrend(perDay, r);
+
+    $("pages").innerHTML = table("Pages visited, " + r.label, ["Page", "Visits"],
+      pages.sort(function (a, b) { return b.count - a.count; })
+           .map(function (h) { return [PAGE_NAMES[h.path] || h.title || h.path, fmt(h.count)]; }));
+
+    $("refs").innerHTML = table("Where visitors came from, " + r.label, ["Source", "Visits", "Share"],
+      statRows(out.refs).map(function (x) { if (x[0] === "Unknown" || x[0] === "") x[0] = "Direct"; return x; }));
+    $("locations").innerHTML = table("Countries, " + r.label, ["Country", "Visits", "Share"], statRows(out.locations));
+    $("systems").innerHTML = table("Devices (operating system), " + r.label, ["System", "Visits", "Share"], statRows(out.systems));
+    $("browsers").innerHTML = table("Browsers, " + r.label, ["Browser", "Visits", "Share"], statRows(out.browsers));
+
+    $("results").hidden = false;
+    say("Statistics for " + r.label + ": " + fmt(visits) + " visits and " + fmt(clickTotal) + " button clicks, including " + fmt(wa) + " on WhatsApp.");
+  }
+
+  // Group the days so the graph stays readable: days up to a month, weeks up to three months, then months.
+  function buckets(perDay, r) {
+    var unit = r.days <= 31 ? "day" : r.days <= 92 ? "week" : "month";
+    var list = [], d = new Date(r.start.slice(0, 10) + "T12:00:00");
+    for (var i = 0; i < r.days; i++, d.setDate(d.getDate() + 1)) {
+      var month = d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+      var startsNew = !list.length || unit === "day" || (unit === "week" && i % 7 === 0) || (unit === "month" && month !== list[list.length - 1].month);
+      if (startsNew) {
+        var dayName = d.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+        list.push({
+          month: month, n: 0,
+          name: unit === "month" ? month : unit === "week" ? "Week from " + dayName : d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }),
+          short: unit === "month" ? d.toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+        });
+      }
+      list[list.length - 1].n += perDay[ymd(d)] || 0;
+    }
+    return { unit: unit, list: list };
+  }
+
+  // A round number at or above the tallest bar, always even so the halfway line is a whole number.
+  function ceiling(n) {
+    var steps = [2, 4, 6, 8, 10], scale = 1;
+    for (;;) {
+      for (var i = 0; i < steps.length; i++) if (steps[i] * scale >= n) return steps[i] * scale;
+      scale *= 10;
+    }
+  }
+
+  function drawTrend(perDay, r) {
+    if (r.days === 1) {
+      $("daily").innerHTML = "<p>The graph needs more than one day. Choose a longer period.</p>";
+      return;
+    }
+    var b = buckets(perDay, r), list = b.list;
+    var total = list.reduce(function (s, x) { return s + x.n; }, 0);
+    if (!total) { $("daily").innerHTML = "<p>No visits recorded in this period.</p>"; return; }
+    var best = list.reduce(function (a, x) { return x.n > a.n ? x : a; });
+    var max = ceiling(best.n);
+    var summary = "The graph shows visits by " + b.unit + " for the " + r.label + ". The busiest was " + (b.unit === "week" ? "the w" + best.name.slice(1) : best.name) +
+      ", with " + fmt(best.n) + " of " + fmt(total) + " visits. The same figures are in the table below.";
+    var mid = list[Math.floor((list.length - 1) / 2)];
+
+    var h = "<p>" + esc(summary) + "</p>";
+    h += '<div class="chart" aria-hidden="true"><div class="y"><span style="bottom:100%">' + fmt(max) + '</span><span style="bottom:50%">' + fmt(max / 2) + '</span><span style="bottom:0">0</span></div>';
+    h += '<div class="plot"><i style="bottom:100%"></i><i style="bottom:50%"></i>';
+    list.forEach(function (x) {
+      h += '<div class="col" title="' + esc(x.name + ": " + fmt(x.n) + " visits") + '"><b style="height:' + (x.n * 100 / max) + '%"></b></div>';
+    });
+    h += '</div><div class="x"><span>' + esc(list[0].short) + "</span>" + (list.length > 2 ? "<span>" + esc(mid.short) + "</span>" : "") +
+      "<span>" + esc(list[list.length - 1].short) + "</span></div></div>";
+    var head = b.unit.charAt(0).toUpperCase() + b.unit.slice(1);
+    h += table("Visits by " + b.unit + ", " + r.label + ", newest first", [head, "Visits"],
+      list.slice().reverse().map(function (x) { return [x.name, fmt(x.n)]; }));
+    $("daily").innerHTML = h;
+  }
+
+  function signedIn() {
+    $("setup").hidden = true; $("controls").hidden = false;
+    load();
+  }
+  function forget(keepMessage) {
+    key = "";
+    try { localStorage.removeItem(KEY_NAME); } catch (e) {}
+    $("results").hidden = true; $("controls").hidden = true; $("setup").hidden = false;
+    $("key").value = ""; $("key").focus();
+    if (!keepMessage) say("The key has been removed from this device.");
+  }
+
+  $("key-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    key = $("key").value.trim();
+    if (!key) return;
+    if ($("remember").checked) { try { localStorage.setItem(KEY_NAME, key); } catch (err) {} }
+    $("key").value = "";
+    signedIn();
+  });
+  $("period").addEventListener("change", load);
+  $("refresh").addEventListener("click", load);
+  $("forget").addEventListener("click", function () { forget(false); });
+
+  if (key) signedIn(); else $("key").focus();
+})();
+</script>
+</body>
+</html>
