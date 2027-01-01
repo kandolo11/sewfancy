@@ -29,7 +29,7 @@
   /* [file, [categories], alt text, width, height] */
   var PHOTOS = [
     ["gl03", ["bridal"], "A bride in a white ball gown with a very long ruffled train and a sheer cape, wearing a crown in a garden", 900, 600],
-    ["gl11", ["bridal"], "A bride in a white tulle ball gown with a lace bodice and a silver crown, seated by a window", 854, 1280],
+    ["gl21", ["custom"], "A woman in a white gown with red stripes and a tall woven headpiece, walking a red carpet among guests", 719, 897],
     ["gl07", ["evening"], "A woman in a black lace corset gown with a high slit and lace gloves, resting her arm on a white pillar", 864, 1080],
     ["sf36", ["ankara"], "A woman in an African print mermaid gown holding flowers", 900, 1125],
     ["gl12", ["matron", "custom"], "A woman in a red traditional gown with patterned panels and puffed sleeves, dancing at a celebration", 854, 1280],
@@ -39,7 +39,12 @@
     ["gl16", ["evening", "custom"], "A woman in a short bright pink tulle dress with large ruffled sleeves, a beaded bodice and a long sheer train", 900, 1239],
     ["gl17", ["custom"], "A woman in a lilac trouser suit and white shirt, leaning on a white plinth in a studio", 900, 1125],
     ["gl18", ["bridal"], "A black and white photo of a bride in a fitted strapless satin gown, standing by a window between curtains", 900, 900],
+    ["hero", ["custom"], "A woman in a white Sew Fancy gown with red stripes, a red mesh bodice and a tall woven headpiece, smiling among guests in patterned outfits", 577, 719],
     ["gl19", ["chilanga-mulilo", "ankara"], "A woman in a royal blue mermaid gown with a long train edged in blue print ruffles and a matching headwrap", 900, 1127],
+    ["gl20", ["kitchen-party", "ankara"], "A woman in an orange, red and grey print mermaid gown with a beaded bodice, in front of a backdrop of woven baskets and flowers", 900, 1125],
+    ["gl11", ["bridal"], "A bride in a white tulle ball gown with a lace bodice and a silver crown, seated by a window", 854, 1280],
+    ["gl22", ["ankara"], "A woman in a one-shoulder leaf print mermaid gown, holding a white wrapped parcel beside a road", 900, 1125],
+    ["gl23", ["custom"], "A little girl in a teal satin and tulle party dress and a birthday tiara, with balloons and a gold number three", 900, 1123],
     ["gl15", ["ankara", "custom"], "A woman in an orange and black print mermaid gown standing beside a man in a black outfit with matching print trim", 720, 1080],
     ["sf23", ["bridal", "bridesmaids"], "A bride in white with her bridesmaids in champagne gowns in a garden", 900, 1125],
     ["gl09", ["matron", "custom"], "A woman in a long black lace dress with a black satin cape, standing on a white podium", 864, 1080],
@@ -100,7 +105,7 @@
     grid.appendChild(b);
     return b;
   });
-  var current = "all", PAGE = 39, limit = PAGE;
+  var current = "all", PAGE = 20, limit = PAGE;
 
   var chips = [["all", "All designs"]].concat(Object.keys(CATS).filter(function (k) { return PHOTOS.some(function (p) { return p[1].indexOf(k) > -1; }); }).map(function (k) { return [k, CATS[k]]; }));
   chips.forEach(function (c) {
@@ -111,11 +116,17 @@
     filtersEl.appendChild(b);
   });
 
-  // The gallery shows 12 photos at a time, with a "Show more" button, to keep the page short.
-  var moreWrap = document.createElement("div"), moreBtn = document.createElement("button");
-  moreWrap.className = "more-wrap"; moreBtn.type = "button"; moreBtn.className = "btn btn-burgundy";
-  moreWrap.appendChild(moreBtn); grid.parentNode.insertBefore(moreWrap, grid.nextSibling);
-  moreBtn.addEventListener("click", function () { limit += PAGE; render(); });
+  // The gallery shows the first 20 photos. "View more" adds all the rest underneath,
+  // in a second block, so the photos already on screen stay where they are.
+  var rest = document.createElement("div"), moreWrap = document.createElement("div"), moreBtn = document.createElement("button");
+  rest.className = "masonry"; moreWrap.className = "more-wrap"; moreBtn.type = "button"; moreBtn.className = "btn btn-burgundy";
+  moreBtn.textContent = "View more";
+  grid.parentNode.insertBefore(rest, grid.nextSibling);
+  moreWrap.appendChild(moreBtn); grid.parentNode.insertBefore(moreWrap, rest.nextSibling);
+  moreBtn.addEventListener("click", function () {
+    limit = tiles.length; render();
+    if (rest.firstChild) rest.firstChild.focus({ preventScroll: true }); // carry on from the first new photo
+  });
 
   function render() {
     var n = 0, shown = 0;
@@ -125,10 +136,9 @@
       var show = match && shown < limit;
       if (show) { shown++; t.classList.add("in"); }
       t.hidden = !show;
+      (show && shown > PAGE ? rest : grid).appendChild(t);
     });
-    var rest = n - shown;
-    moreWrap.hidden = rest <= 0;
-    moreBtn.textContent = "Show " + Math.min(rest, PAGE) + " more designs";
+    moreWrap.hidden = n <= shown;
     live.textContent = "Showing " + shown + " of " + n + (n === 1 ? " design" : " designs") + (current === "all" ? "" : " in " + CATS[current]) + ".";
   }
 
@@ -141,15 +151,28 @@
   setFilter("all");
   $$(".card[data-filter]").forEach(function (c) { c.addEventListener("click", function () { setFilter(c.dataset.filter); }); });
 
-  // Full photo viewer: shows the one photo that was tapped, with no moving to the next.
+  // Full photo viewer. Photos opened from the gallery have arrows; the slideshow shows one photo only.
   var lb = $("#lb"), lbImg = $("#lb-img"), lastFocus = null;
+  var list = [], pos = 0, tx = null, arrows = $$(".lb-prev, .lb-next", lb);
+  function showArrows(on) { arrows.forEach(function (a) { a.hidden = !on; }); }
+  function step(by) {  // only does anything for a photo opened from the gallery
+    if (list.length < 2) return;
+    pos = (pos + by + list.length) % list.length;
+    var p = PHOTOS[list[pos]];
+    lbImg.src = "assets/images/" + p[0] + ".webp"; lbImg.alt = p[2];
+  }
   function viewPhoto(name, alt) {
     lastFocus = document.activeElement;
+    list = []; showArrows(false);
     lbImg.src = "assets/images/" + name + ".webp"; lbImg.alt = alt;
     lb.classList.add("open"); lb.setAttribute("aria-hidden", "false"); document.body.classList.add("lb-open");
     $(".lb-close", lb).focus();
   }
-  function openLb(i) { viewPhoto(PHOTOS[i][0], PHOTOS[i][2]); }
+  function openLb(i) {
+    viewPhoto(PHOTOS[i][0], PHOTOS[i][2]);
+    tiles.forEach(function (t, k) { if (!t.hidden) list.push(k); });
+    pos = list.indexOf(i); showArrows(list.length > 1);
+  }
   function closeLb() {
     lb.classList.remove("open"); lb.setAttribute("aria-hidden", "true"); document.body.classList.remove("lb-open");
     if (lastFocus) lastFocus.focus({ preventScroll: true });
@@ -159,8 +182,21 @@
   document.addEventListener("keydown", function (e) {
     if (!lb.classList.contains("open")) return;
     if (e.key === "Escape") closeLb();
-    else if (e.key === "Tab") { e.preventDefault(); $(".lb-close", lb).focus(); }  // keep focus inside the viewer
+    else if (e.key === "ArrowLeft") step(-1);
+    else if (e.key === "ArrowRight") step(1);
+    else if (e.key === "Tab") {  // keep focus inside the viewer
+      var f = $$(".lb-btn", lb).filter(function (b) { return !b.hidden; });
+      var k = f.indexOf(document.activeElement);
+      e.preventDefault(); f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    }
   });
+  $(".lb-prev", lb).addEventListener("click", function () { step(-1); });
+  $(".lb-next", lb).addEventListener("click", function () { step(1); });
+  lb.addEventListener("touchstart", function (e) { tx = e.changedTouches[0].clientX; }, { passive: true });
+  lb.addEventListener("touchend", function (e) {
+    if (tx === null) return; var dx = e.changedTouches[0].clientX - tx; tx = null;
+    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+  }, { passive: true });
   window.SewFancy = { photos: PHOTOS, categories: CATS, view: viewPhoto };
 
   /* 6. Showcase strip --------------------------------------------------- */
@@ -219,7 +255,7 @@
   var figure = box.parentNode, label = figure.querySelector("figcaption small");
   var first = box.querySelector("img");
   var slides = [first], names = ["hero"], captions = [label.textContent];
-  site.photos.filter(function (p) { return p[3] <= p[4]; }).forEach(function (p) {
+  site.photos.filter(function (p) { return p[3] <= p[4] && p[0] !== "hero"; })  /* hero is already the first slide */.forEach(function (p) {
     var img = document.createElement("img");
     img.alt = p[2]; img.setAttribute("aria-hidden", "true"); img.decoding = "async";
     img.style.objectPosition = "50% 20%"; img.dataset.src = "assets/images/" + p[0] + ".webp";

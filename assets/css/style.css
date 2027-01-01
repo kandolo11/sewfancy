@@ -572,3 +572,6 @@ body.lb-open { overflow: hidden; }
 /* tap the opening photo to see it in full */
 .hero-photo .slide-view { position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0; border: 0; background: transparent; border-radius: 230px 230px 22px 22px; cursor: zoom-in; }
 .hero-photo .slide-view:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 4px; }
+/* arrows in the full view, for gallery photos */
+.lb-prev { left: 0; top: 50%; transform: translateY(-50%); } .lb-next { right: 0; top: 50%; transform: translateY(-50%); }
+.lb-btn[hidden] { display: none; }
